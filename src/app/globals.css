@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+@theme {
+  --font-heading: "Geist", sans-serif;
+  --font-body: "Inter", sans-serif;
+  
+  --color-primary: #bd002a;
+  --color-on-primary: #ffffff;
+  --color-background: #fbf9f9;
+  --color-on-background: #1b1c1c;
+  --color-surface: #ffffff;
+  --color-on-surface: #1b1c1c;
+  --color-on-surface-variant: #5d3f3e;
+  --color-outline: #926e6d;
+  --color-outline-variant: #e7bcbb;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f5f3f3;
+  --color-surface-container: #efeded;
+  --color-surface-container-high: #e9e8e7;
+  --color-surface-container-highest: #e3e2e2;
+  --color-accent: #bd002a;
+  --color-border: #e7bcbb;
+}
+
+:root {
+  /* Provide legacy variable names for components that use var(--primary) */
+  --primary: var(--color-primary);
+  --on-primary: var(--color-on-primary);
+  --background: var(--color-background);
+  --on-background: var(--color-on-background);
+  --surface: var(--color-surface);
+  --on-surface: var(--color-on-surface);
+  --on-surface-variant: var(--color-on-surface-variant);
+  --outline: var(--color-outline);
+  --outline-variant: var(--color-outline-variant);
+  --surface-container-lowest: var(--color-surface-container-lowest);
+  --surface-container-low: var(--color-surface-container-low);
+  --surface-container: var(--color-surface-container);
+  --surface-container-high: var(--color-surface-container-high);
+  --surface-container-highest: var(--color-surface-container-highest);
+  --accent: var(--color-accent);
+  --border: var(--color-border);
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-on-background);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    @apply min-h-screen;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer components {
+  .section-header {
+    font-family: var(--font-heading);
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-on-surface-variant);
+    opacity: 0.6;
+    margin-bottom: 12px;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 500;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-container-low);
+    color: var(--color-on-surface-variant);
+  }
+
+  .ghost-input {
+    background: transparent;
+    border: none;
+    width: 100%;
+    padding: 0;
+    outline: none;
+    color: inherit;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+
+  .ghost-input:focus {
+    background: var(--color-surface-container-low);
+  }
+
+  .btn-primary {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 16px;
+    border-radius: 4px;
+    transition: opacity 0.2s;
+  }
+
+  .btn-primary:hover {
+    opacity: 0.9;
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--color-border);
+    color: var(--color-on-surface);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 16px;
+    border-radius: 4px;
+    background: transparent;
+  }
+
+  .btn-secondary:hover {
+    background: var(--color-surface-container-low);
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-surface-container-highest);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-outline);
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
