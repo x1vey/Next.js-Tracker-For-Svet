@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import { 
   Plus, Copy, ExternalLink, 
   ChevronDown, Check, Link as LinkIcon,
-  Video, Globe, MousePointer2, Tag
+  Video, Globe, MousePointer2, Tag, Save
 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 export default function UTMTrackerPage() {
   const [landingUrl, setLandingUrl] = useState("");
@@ -15,6 +16,8 @@ export default function UTMTrackerPage() {
   const [generatedLink, setGeneratedLink] = useState("");
   const [copied, setCopied] = useState(false);
   const [baseUrl, setBaseUrl] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
   useEffect(() => {
     setBaseUrl(window.location.origin);
@@ -24,7 +27,7 @@ export default function UTMTrackerPage() {
     if (landingUrl && utmId) {
       const url = new URL(`${baseUrl}/go/${utmId}`);
       if (utmSource) url.searchParams.set("utm_source", utmSource);
-      if (landingUrl) url.searchParams.set("dest", landingUrl);
+      // We don't need to append dest here if we save it to the DB
       setGeneratedLink(url.toString());
     } else {
       setGeneratedLink("");
@@ -37,13 +40,58 @@ export default function UTMTrackerPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleSaveTracker = async () => {
+    if (!utmId || !utmSource || !landingUrl) return;
+    
+    setSaving(true);
+    try {
+      const { error } = await supabase.from("trackers").upsert({
+        utm_id: utmId,
+        utm_source: utmSource,
+        landing_url: landingUrl,
+        video_url: videoUrl || null,
+        created_at: new Date().toISOString()
+      }, { onConflict: 'utm_id,utm_source' });
+
+      if (error) throw error;
+      
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (err) {
+      console.error("Error saving tracker:", err);
+      alert("Failed to save tracker. Make sure the table exists.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in duration-700">
       
       {/* Header */}
       <div className="flex flex-col gap-2 border-b border-[var(--border)] pb-8">
-        <h1 className="text-[32px] font-bold text-[var(--on-surface)] tracking-tight">UTM Link Generator</h1>
-        <p className="text-[14px] text-[var(--on-surface-variant)] opacity-60">Create manually workable tracking links for your marketing campaigns.</p>
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-[32px] font-bold text-[var(--on-surface)] tracking-tight">UTM Link Generator</h1>
+            <p className="text-[14px] text-[var(--on-surface-variant)] opacity-60">Create manually workable tracking links for your marketing campaigns.</p>
+          </div>
+          {generatedLink && (
+            <button 
+              onClick={handleSaveTracker}
+              disabled={saving}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium transition-all ${saveSuccess ? "bg-green-500/10 text-green-500 border border-green-500/20" : "bg-[var(--primary)] text-white hover:opacity-90"} disabled:opacity-50`}
+            >
+              {saving ? (
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : saveSuccess ? (
+                <Check size={16} />
+              ) : (
+                <Save size={16} />
+              )}
+              {saveSuccess ? "Saved to DB" : "Save Tracker"}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Manual Input Form */}
@@ -116,13 +164,15 @@ export default function UTMTrackerPage() {
               <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--primary)]">Generated Tracking Link</span>
             </div>
             {generatedLink && (
-              <button 
-                onClick={handleCopy}
-                className="flex items-center gap-2 text-[12px] font-medium text-[var(--primary)] hover:opacity-70 transition-opacity"
-              >
-                {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? "Copied!" : "Copy Link"}
-              </button>
+              <div className="flex items-center gap-4">
+                <button 
+                  onClick={handleCopy}
+                  className="flex items-center gap-2 text-[12px] font-medium text-[var(--primary)] hover:opacity-70 transition-opacity"
+                >
+                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                  {copied ? "Copied!" : "Copy Link"}
+                </button>
+              </div>
             )}
           </div>
           

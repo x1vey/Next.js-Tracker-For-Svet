@@ -32,7 +32,9 @@ export async function getDashboardData() {
   }
 
   const { data: ideas } = await supabase.from("content_ideas").select("*");
-  if (!ideas) return [];
+  const { data: trackers } = await supabase.from("trackers").select("*");
+  
+  if (!ideas && !trackers) return [];
 
   const { data: clicks } = await supabase
     .from("clicks")
@@ -41,21 +43,41 @@ export async function getDashboardData() {
 
   if (!clicks) return [];
 
-  const dashboardData: DashboardStats[] = ideas.filter(idea => idea.video_id).map((idea) => {
-    const videoClicks = clicks.filter(c => c.vid === idea.video_id);
-    
-    const unique = videoClicks.length; // Actually with session deduplication, every click record is unique!
+  // Merge content_ideas and trackers into a single set of tracking targets
+  const trackingTargets: { utm_id: string; title: string; format: string }[] = [];
+  
+  ideas?.forEach(idea => {
+    if (idea.video_id) {
+      trackingTargets.push({ 
+        utm_id: idea.video_id, 
+        title: idea.title, 
+        format: idea.format || 'long-form' 
+      });
+    }
+  });
+
+  trackers?.forEach(tracker => {
+    if (!trackingTargets.find(t => t.utm_id === tracker.utm_id)) {
+      trackingTargets.push({ 
+        utm_id: tracker.utm_id, 
+        title: `Tracker: ${tracker.utm_id}`, 
+        format: 'tracking-link' 
+      });
+    }
+  });
+
+  const dashboardData: DashboardStats[] = trackingTargets.map((target) => {
+    const videoClicks = clicks.filter(c => c.utm_id === target.utm_id);
     
     // Group by source
     const sourceMap: Record<string, number> = {};
     videoClicks.forEach(c => {
-      const src = c.src || "direct";
+      const src = c.utm_source || "direct";
       sourceMap[src] = (sourceMap[src] || 0) + 1;
     });
 
     const dailyMap: Record<string, number> = {};
     videoClicks.forEach(c => {
-      // date_str is YYYYMMDD
       const ds = c.date_str;
       if (ds && ds.length === 8) {
         const date = `${ds.slice(0,4)}-${ds.slice(4,6)}-${ds.slice(6,8)}`;
@@ -71,9 +93,8 @@ export async function getDashboardData() {
       (prev.clicks > current.clicks) ? prev : current
     , { date: "N/A", clicks: 0 });
 
-    // Calculate detailed sources
     const sources = Object.entries(sourceMap).map(([src, count]) => {
-      const sourceClicks = videoClicks.filter(c => (c.src || "direct") === src);
+      const sourceClicks = videoClicks.filter(c => (c.utm_source || "direct") === src);
       const latestClick = sourceClicks.reduce((latest, current) => {
         return new Date(current.recorded_at) > new Date(latest.recorded_at) ? current : latest;
       }, sourceClicks[0]);
@@ -86,13 +107,13 @@ export async function getDashboardData() {
     });
 
     return {
-      videoTitle: idea.title,
-      videoSlug: idea.video_id,
+      videoTitle: target.title,
+      videoSlug: target.utm_id,
       source: Object.keys(sourceMap).join(", ") || "none",
       sourceBreakdown: sourceMap,
-      type: idea.format || "not_specified",
-      totalClicks: unique,
-      uniqueSessions: unique,
+      type: target.format,
+      totalClicks: videoClicks.length,
+      uniqueSessions: videoClicks.length,
       peakDate: peak.date,
       peakClicks: peak.clicks,
       dailyTrends: dailyTrends.reverse().slice(-7),
@@ -100,6 +121,5 @@ export async function getDashboardData() {
     };
   });
 
-  // Filter out ideas that have no clicks if you want, but showing 0 is fine
-  return dashboardData.filter(d => d.uniqueSessions > 0);
+  return dashboardData.filter(d => d.totalClicks > 0);
 }

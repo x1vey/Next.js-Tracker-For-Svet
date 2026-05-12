@@ -58,6 +58,16 @@ export interface RepurposeTask {
   created_at: string;
 }
 
+export interface Tracker {
+  id: string;
+  utm_id: string;
+  utm_source: string;
+  landing_url: string;
+  video_url?: string;
+  description?: string;
+  created_at: string;
+}
+
 export const PIPELINE_COLUMNS: { key: PipelineStatus; label: string; color: string; icon: string }[] = [
   { key: 'ideation',  label: 'Ideation',  color: '#adc6ff', icon: '💡' },
   { key: 'scripting', label: 'Scripting', color: '#4edea3', icon: '✍️' },
